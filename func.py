@@ -1,83 +1,168 @@
-import string
-import random
-import hashlib
+from  config import annuaire, SERVICES
+from user import User
+from mdp import  generer_pwd, generer_salt, hasher_pwd, verif_pwd, pwd_valide
 
-def gen_login(nom, prenom):
-    """
-    Génère un identifiant
-
-    Paramètres :
-    ------------
-    nom : str
-        Nom de la personne
-
-    prenom : str
-        Prenom de la personne
-
-    Retourne :
-    ----------
-    str
-        Génère un identifiant au format "[premiere lettre du prenom].[nom de famille]"
-    """
-
-    login = prenom[0].lower() + "." + nom.lower()
-
-    print("==> Identifiant : ", login)
-
+def  generer_login(nom, prenom):
+    """ Login = 1re lettre du prenom + nom en minuscules. Si déjà pris, on ajoute une lettre """
+    base = (prenom[0] + nom).lower()
+    login = base
+    numero = 1
+    while login in annuaire:
+        login = base + str(numero)
+        numero += 1
     return login
-
-def gen_passwd(size):
-    """
-    Génère un mot de passe aléatoire en respectant les règles de sécurité.
-
-    Paramètres :
-    ------------
-    size : int
-        La longueur souhaitée pour le mot de passe
-
-    Retourne :
-    ----------
-    str
-        Le mot de passe généré sous forme de chaîne de caractères    
-    """
-    passwd = ""
-    caracteres = string.ascii_letters + string.digits + string.punctuation
-   
-    for i in range(size):
-        passwd += caracteres[random.randint(0, len(caracteres) - 1)]
-
-    print("==> Le mot de passe généré :", passwd)
-   
-    return passwd
-
-
-def hash_passwd(passwd) :
-    """
-    Hash un mot de passe avec l'algorithme sha256
-
-    Paramètres :
-    ----------
-   
-    passwd : int
-        Le mot de passe que l'on souhaite hashé
-
-    Retourne :
-    ----------
-   
-        Le mot de passe hashé en sh256
-   
-    """
-    salt = "dd"
-    passwd_bytes = (passwd + salt).encode()
-
-    passwd_hashed = hashlib.sha256(passwd_bytes).hexdigest()
-
-    print("==> mot de passe hashé sha256 : ", passwd_hashed)
-
-    return passwd_hashed
-
-identifiant = gen_login("DRAME", "Fodé")
-
-mdp = gen_passwd(16)
-
-hashed = hash_passwd(mdp)
+    
+def saisir_non_vide(message):
+    """ Redemande la saisie tant que la valuer est vide """
+    while True:
+        valeur = input(message).strip()
+        if valeur == "":
+            print("La valeur ne peut pas être vide !")
+        else:
+            return valeur
+            
+def choisir_service():
+        """ Affiche les services et retourne celui choisi """
+        while True:
+            for i in range(len(SERVICES)):
+                print(" ", i + 1, "-", SERVICES[i])
+            try:
+                choix = int(input("Numéro du service : "))
+                if choix < 1 or choix > len(SERVICES):
+                    raise ValueError
+                return SERVICES[choix - 1]
+            except ValueError:
+                print("Choix non validée !")
+            
+def demander_login():
+    """ Demande un login et retourne l'objet User correspondant (ou None) """
+    login = input("Login de l'utilisateur : ").strip().lower()
+    if login in annuaire:
+        return annuaire[login]
+    else:
+        print("Utilisateur introuvable!")
+        return None
+        
+def ajouter_user():
+    nom = saisir_non_vide("Nom : ").upper()
+    prenom = saisir_non_vide("Prenom : ").capitalize()
+    print("Choisir le service :")
+    service = choisir_service()
+    login = generer_login(nom, prenom)
+    pwd = generer_pwd(10)
+    salt = generer_salt()
+    nouveau = User(nom, prenom, login, service, hasher_pwd(pwd, salt), salt)
+    annuaire[login] = nouveau
+    print("===> Utilisateur créé !")
+    print("   Login :", login)
+    print("   Mot de passe temporaire :", pwd, "(à communiquer à l'utilisateur, non stockée en clair)")
+    
+def modifier_user():
+    user = demander_login()
+    if user is not None:
+        print("1 - Modifier le nom")
+        print("2 - Modifier le prénom")
+        print("3 - Modifier le service")
+        choix = input("Votre choix : ")
+        try:
+            if choix == "1":
+                user.set_nom(input("Nouveau nom : ").strip().upper())
+            elif choix == "2":
+                user.set_prenom(input("Nouveau prenom : ").strip().capitalize())
+            elif choix == "3":
+                user.set_service(choisir_service())
+            else:
+                print("Choix non validée!")
+        except ValueError as e:
+            print(e)
+            
+def supprimer_user():
+    user = demander_login()
+    if user is not None:
+        confirm = input("Supprimer " + user.get_login() + " ? (o/n) : ")
+        if confirm.lower() == "o":
+            del annuaire[user.get_login()]
+            print("Utilisateur supprimé.")
+        else:
+            print("Suppression annulée")
+            
+def rechercher_user():
+    mot = input("Nom (ou début du nom) à rechercher : ").strip().upper()
+    trouve = False
+    for login in annuaire:
+        if annuaire[login].get_nom().startswith(mot):
+            annuaire[login].afficher_user()
+            trouve = True
+    if not trouve:
+        print("Aucun résultat.")
+        
+def lister_users():
+    if len(annuaire) == 0:
+        print("L'annuaire est vide.")
+    else:
+        print("Nombre d'utilisateurs :", len(annuaire))
+        for login in sorted(annuaire):
+            annuaire[login].afficher_user()
+            
+def lister_par_service():
+    """ Affiche les membres de chaque groupe """
+    for service in SERVICES:
+        print("\n== Service", service, "==")
+        vide = True
+        for login in sorted(annuaire):
+            if annuaire[login].get_service() == service:
+                print(" -", login, "(", annuaire[login].get_prenom(), annuaire[login].get_nom(), ")")
+                vide = False
+        if vide:
+            print(" (aucun membre)")
+            
+def connexion():
+    """ Simule  l'ouverture de session : 3 essais maximum, puis le compte est verrouillé """
+    user = demander_login()
+    if user is not None:
+        if user.verrouille:
+            print("Compte verrouillé! Contactez l'Administrateur.")
+            return
+        pwd = input("Mot de passe : ")
+        if verif_pwd(user, pwd):
+            user.essais = 0 
+            print("==> Connexion réussie, bienvenue", user.get_prenom(), user.get_nom(), "!")
+        else:
+            user.essais += 1
+            print("Mot de passe incorrect. Essai", user.essais, "/3")
+            if user.essais >= 3:
+                user.verrouille = True
+                print("Trop d'échecs : le compte", user.get_login(), "est VERROUILLE.")
+            
+def changer_pwd():
+    """ Changement de mot de passe par l'utilisateur (il doit connaître l'ancien) """
+    user = demander_login()
+    if user is not None:
+        ancien = input("Ancien mot de passe : ")
+        if verif_pwd(user, ancien):
+            nouveau = input("Nouveau mot de passe (8 car. min, 1 majuscule, 1 minuscule, 1 chiffre) : ")
+            if pwd_valide(nouveau):
+                user.set_pwd(nouveau)
+                print("Mot de passe modifié.")
+            else:
+                print("Mot de passe trop faible, il n'a pas été modifié.")
+        else:
+            print("Ancien mot de passe incorrect.")
+            
+def reinitialiser_pwd():
+    """ Action de l'administrateur : nouveau mot de passe aléatoire """
+    user = demander_login()
+    if user is not None:
+        pwd = generer_pwd(10)
+        user.set_pwd(pwd)
+        print("Nouveau mot de passe temporaire :", pwd)
+        
+def deverouiller_user():
+    user = demander_login()
+    if user is not None:
+        if user.verrouille:
+            user.verrouille = False
+            user.essais = 0 
+            print("Le compte est déverouillé.")
+        else:
+            print("Ce compte n'est pas verrouillé.")
