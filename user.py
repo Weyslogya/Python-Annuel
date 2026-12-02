@@ -5,7 +5,7 @@ from mdp import generer_salt, hasher_pwd
 class User(Salarie):
     """ Classe des utilisateurs """
     
-    def __init__(self, nom, prenom, login, service, pwd_hash, salt):
+    def __init__(self, nom, prenom, login, service, pwd_hash, salt, poste):
         Salarie.__init__(self, nom, prenom)
         self.login = login
         self.service = service
@@ -13,6 +13,7 @@ class User(Salarie):
         self.salt = salt
         self.essais = 0
         self.verrouille = False
+        self.poste = poste
         
         
     ### Getters
@@ -21,6 +22,9 @@ class User(Salarie):
     
     def get_service(self):
         return self.service
+        
+    def get_poste(self):
+        return self.poste
         
     ### Setters
     def set_service(self, nv_service):
@@ -34,6 +38,11 @@ class User(Salarie):
         ### Génération d'un nouveau mot de passe
         self.salt = generer_salt()
         self.pwd_hash = hasher_pwd(nv_pwd, self.salt)
+
+    def set_poste(self, nv_poste):
+        if nv_poste.split() == "":
+            raise ValueError("L'employé ne peut pas avoir aucun poste!")
+        self.poste = nv_poste
         
     def afficher_user(self):
         etat = "VERROUILLE" if self.verrouille else "actif"
