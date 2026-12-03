@@ -27,12 +27,12 @@ def charger():
     con = ouvrir()
     try:
       lignes = con.execute(
-        "SELECT login, nom, prenom, service, pwd_hash, salt, poste, essais, verrouille FROM users"
+        "SELECT nom, prenom, login, service, pwd_hash, salt, poste, essais, verrouille FROM users"
       ).fetchall()
     finally:
       con.close()
-    for login, nom, prenom, service, pwd_hash, salt, poste, essais, verrouille, in lignes:
-      u = User(login, nom, prenom, service, pwd_hash, salt, poste)
+    for nom, prenom, login, service, pwd_hash, salt, poste, essais, verrouille, in lignes:
+      u = User(nom, prenom, login, service, pwd_hash, salt, poste)
       u.essais = essais
       u.verrouille = bool(verrouille)
       annuaire[login] = u
@@ -40,7 +40,7 @@ def charger():
   
 def sauvegarder():
   """ Réécrit l'annuaire dans la base (en une seule transaction) """
-  donnees = [(u.login, u.nom, u.prenom, u.service, u.pwd_hash, u.salt,  u.poste, u.essais, int(u.verrouille)) for u in annuaire.values()]
+  donnees = [(u.nom, u.prenom, u.login, u.service, u.pwd_hash, u.salt,  u.poste, u.essais, int(u.verrouille)) for u in annuaire.values()]
   con = ouvrir()
   try:
     with con:

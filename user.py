@@ -40,11 +40,11 @@ class User(Salarie):
         self.pwd_hash = hasher_pwd(nv_pwd, self.salt)
 
     def set_poste(self, nv_poste):
-        if nv_poste.split() == "":
+        if nv_poste.stripl() == "":
             raise ValueError("L'employé ne peut pas avoir aucun poste!")
         self.poste = nv_poste
         
     def afficher_user(self):
         etat = "VERROUILLE" if self.verrouille else "actif"
-        print("Login :", self.login, "| Nom :", self.nom, "| Prenom :", self.prenom, "| Sevice :", self.service,)
+        print("Nom :", self.nom, "| Prenom :", self.prenom, "| Sevice :", self.service, "| Poste :", self.poste)
         

@@ -52,8 +52,8 @@ def ajouter_user():
     login = generer_login(nom, prenom)
     pwd = generer_pwd(10)
     salt = generer_salt()
-    poste = saisir_non_vide("Poste : ")
-    nouveau = User(nom, prenom, login, service, poste, hasher_pwd(pwd, salt), salt)
+    poste = saisir_non_vide("Poste : ").capitalize()
+    nouveau = User(nom, prenom, login, service, hasher_pwd(pwd, salt), salt, poste)
     annuaire[login] = nouveau
     sauvegarder()
     print("===> Utilisateur créé !")
@@ -205,10 +205,9 @@ def menu_admin(utilisateur):
         print("4 - Rechercher un utilisateur")
         print("5 - Lister tous les utilisateurs")
         print("6 - Lister par service")
-        print("7 - Se connecter (test)")
-        print("8 - Changer de mot de passe")
-        print("9 - Réinitialiser un mot de passe")
-        print("10 - Déverouiller un compte (admin)")
+        print("7 - Changer de mot de passe")
+        print("8 - Réinitialiser un mot de passe")
+        print("9 - Déverouiller un compte (admin)")
         print("0 - Quitter")
         
         try:
@@ -230,15 +229,13 @@ def menu_admin(utilisateur):
         elif choix == 6:
             lister_par_service()
         elif choix == 7:
-            connexion()
-        elif choix == 8:
             changer_pwd()
-        elif choix == 9:
+        elif choix == 8:
             reinitialiser_pwd()
-        elif choix == 10:
+        elif choix == 9:
             deverrouiller_user()
         elif choix == 0:    
-            print("Fin du programme....")
+            print("Déconnexion....")
             break
         else:
             print("Choix non valide!")
@@ -250,9 +247,8 @@ def menu(utilisateur):
         print("1 - Rechercher un utilisateur")
         print("2 - Lister tous les utilisateurs")
         print("3 - Lister par service")
-        print("4 - Se connecter (test)")
-        print("5 - Changer de mot de passe")
-        print("0 - Quitter")
+        print("4 - Changer de mot de passe")
+        print("0 - Déconnexion")
 
         try:
             choix = int(input("Votre choix : "))
@@ -267,11 +263,9 @@ def menu(utilisateur):
         elif choix == 3:
             lister_par_service()
         elif choix == 4:
-            connexion()
-        elif choix == 5:
             changer_pwd()
         elif choix == 0:    
-            print("Fin du programme....")
+            print("Déconnexion....")
             break
         else:
             print("Choix non valide!")
