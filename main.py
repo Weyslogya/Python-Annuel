@@ -1,4 +1,13 @@
-from func import (ajouter_user, modifier_user, supprimer_user, rechercher_user, lister_users, lister_par_service, connexion, changer_pwd, reinitialiser_pwd, reinitialiser_pwd,deverouiller_user)
+from stockage import charger, sauvegarder
+from config import annuaire
+from func import (premier_admin, ajouter_user, modifier_user, supprimer_user, rechercher_user, lister_users, lister_par_service, connexion, changer_pwd, reinitialiser_pwd, reinitialiser_pwd,deverouiller_user)
+
+charger()
+
+if len(annuaire) == 0:
+    print("Aucun utilisateur : création du premier compte Administrateur.")
+    premier_admin()
+    sauvegarder()
 
 utilisateur = None
 while utilisateur is None:
@@ -52,7 +61,7 @@ if utilisateur.poste == "Administrateur":
             print("Fin du programme....")
             break
         else:
-        print("Choix non valide!")
+            print("Choix non valide!")
 else:
      while True:
         print("\n---------- MENU ----------")

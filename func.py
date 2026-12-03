@@ -117,23 +117,28 @@ def lister_par_service():
             print(" (aucun membre)")
             
 def connexion():
-    """ Simule  l'ouverture de session : 3 essais maximum, puis le compte est verrouillé """
+    """ Ouverture de session : 3 essais maximum, puis le compte est verrouillé """
     user = demander_login()
-    if user is not None:
-        if user.verrouille:
-            print("Compte verrouillé! Contactez l'Administrateur.")
-            return
-        pwd = input("Mot de passe : ")
-        if verif_pwd(user, pwd):
-            user.essais = 0 
-            print("==> Connexion réussie, bienvenue", user.get_prenom(), user.get_nom(), "!")
-        else:
-            user.essais += 1
-            print("Mot de passe incorrect. Essai", user.essais, "/3")
-            if user.essais >= 3:
-                user.verrouille = True
-                print("Trop d'échecs : le compte", user.get_login(), "est VERROUILLE.")
-            
+    if user is None:
+        return None
+
+    if user.verrouille:
+        print("Compte verrouillé! Contactez l'Administrateur.")
+        return None
+
+    pwd = input("Mot de passe : ")
+    if verif_pwd(user, pwd):
+        user.essais = 0 
+        print("==> Connexion réussie, bienvenue", user.get_prenom(), user.get_nom(), "!")
+        return user
+    
+    user.essais += 1
+    print("Mot de passe incorrect. Essai", user.essais, "/3")
+    if user.essais >= 3:
+        user.verrouille = True
+        print("Trop d'échecs : le compte", user.get_login(), "est VERROUILLE.")
+    return None
+                
 def changer_pwd():
     """ Changement de mot de passe par l'utilisateur (il doit connaître l'ancien) """
     user = demander_login()
@@ -166,3 +171,22 @@ def deverouiller_user():
             print("Le compte est déverouillé.")
         else:
             print("Ce compte n'est pas verrouillé.")
+
+def premier_admin():
+    nom = saisir_non_vide("Nom : ").upper()
+    prenom = saisir_non_vide("Prenom : ").capitalize()
+    login = generer_login(nom, prenom)
+
+    while True:
+        pwd = input("Choisir un mot de passe fort : ")
+        if not pwd_valide(pwd):
+            print("Mot de passe trop faible.")
+        elif pwd != input("Confirmer le mot de passe : "):
+            print("Les mot de passe ne correspondent pas.")
+        else:
+            break
+    
+    salt = generer_salt()
+    admin = User(nom, prenom, login, "IT", hasher_pwd(pwd, salt), salt, "Administrateur")
+    annuaire[login] = admin
+    print("Compte administrateur créé. Login : ", login)
