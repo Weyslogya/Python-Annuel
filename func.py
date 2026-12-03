@@ -1,10 +1,11 @@
+from stockage import sauvegarder
 from  config import annuaire, SERVICES
 from user import User
 from mdp import  generer_pwd, generer_salt, hasher_pwd, verif_pwd, pwd_valide
 
 def  generer_login(nom, prenom):
     """ Login = 1re lettre du prenom + nom en minuscules. Si déjà pris, on ajoute une lettre """
-    base = (prenom[0] + nom).lower()
+    base = (prenom[0]+ "." + nom).lower()
     login = base
     numero = 1
     while login in annuaire:
@@ -51,8 +52,10 @@ def ajouter_user():
     login = generer_login(nom, prenom)
     pwd = generer_pwd(10)
     salt = generer_salt()
-    nouveau = User(nom, prenom, login, service, hasher_pwd(pwd, salt), salt)
+    poste = saisir_non_vide("Poste : ")
+    nouveau = User(nom, prenom, login, service, poste, hasher_pwd(pwd, salt), salt)
     annuaire[login] = nouveau
+    sauvegarder()
     print("===> Utilisateur créé !")
     print("   Login :", login)
     print("   Mot de passe temporaire :", pwd, "(à communiquer à l'utilisateur, non stockée en clair)")
@@ -75,6 +78,7 @@ def modifier_user():
                 print("Choix non validée!")
         except ValueError as e:
             print(e)
+    sauvegarder()
             
 def supprimer_user():
     user = demander_login()
@@ -85,6 +89,7 @@ def supprimer_user():
             print("Utilisateur supprimé.")
         else:
             print("Suppression annulée")
+    sauvegarder()
             
 def rechercher_user():
     mot = input("Nom (ou début du nom) à rechercher : ").strip().upper()
@@ -138,7 +143,7 @@ def connexion():
         user.verrouille = True
         print("Trop d'échecs : le compte", user.get_login(), "est VERROUILLE.")
     return None
-                
+
 def changer_pwd():
     """ Changement de mot de passe par l'utilisateur (il doit connaître l'ancien) """
     user = demander_login()
@@ -190,3 +195,84 @@ def premier_admin():
     admin = User(nom, prenom, login, "IT", hasher_pwd(pwd, salt), salt, "Administrateur")
     annuaire[login] = admin
     print("Compte administrateur créé. Login : ", login)
+
+def menu_admin(utilisateur):
+    while True:
+        print("\n---------- MENU ----------")
+        print("1 - Ajouter un utilisateur")
+        print("2 - Modifier un utilisateur")
+        print("3 - Supprimer un utilisateur")
+        print("4 - Rechercher un utilisateur")
+        print("5 - Lister tous les utilisateurs")
+        print("6 - Lister par service")
+        print("7 - Se connecter (test)")
+        print("8 - Changer de mot de passe")
+        print("9 - Réinitialiser un mot de passe")
+        print("10 - Déverouiller un compte (admin)")
+        print("0 - Quitter")
+        
+        try:
+            choix = int(input("Votre choix : "))
+        except ValueError:
+            print("Erreur : saisir un nombre!")
+            continue
+  
+        if choix == 1:
+            ajouter_user()
+        elif choix == 2:
+            modifier_user()
+        elif choix == 3:
+            supprimer_user()
+        elif choix == 4:
+            rechercher_user()
+        elif choix == 5:
+            lister_users()
+        elif choix == 6:
+            lister_par_service()
+        elif choix == 7:
+            connexion()
+        elif choix == 8:
+            changer_pwd()
+        elif choix == 9:
+            reinitialiser_pwd()
+        elif choix == 10:
+            deverrouiller_user()
+        elif choix == 0:    
+            print("Fin du programme....")
+            break
+        else:
+            print("Choix non valide!")
+        sauvegarder()
+
+def menu(utilisateur):
+    while True:
+        print("\n---------- MENU ----------")
+        print("1 - Rechercher un utilisateur")
+        print("2 - Lister tous les utilisateurs")
+        print("3 - Lister par service")
+        print("4 - Se connecter (test)")
+        print("5 - Changer de mot de passe")
+        print("0 - Quitter")
+
+        try:
+            choix = int(input("Votre choix : "))
+        except ValueError:
+            print("Erreur : saisir un nombre!")
+            continue
+    
+        if choix == 1:
+            rechercher_user()
+        elif choix == 2:
+            lister_users()
+        elif choix == 3:
+            lister_par_service()
+        elif choix == 4:
+            connexion()
+        elif choix == 5:
+            changer_pwd()
+        elif choix == 0:    
+            print("Fin du programme....")
+            break
+        else:
+            print("Choix non valide!")
+        sauvegarder()
