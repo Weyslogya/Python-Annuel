@@ -54,7 +54,7 @@ def ajouter_user():
     salt = generer_salt()
     poste = saisir_non_vide("Poste : ").capitalize()
     premiere_connexion = True
-    nouveau = User(nom, prenom, login, service, hasher_pwd(pwd, salt), salt, poste, premiere_connexion)
+    nouveau = User(login, nom, prenom, service, hasher_pwd(pwd, salt), salt, poste, premiere_connexion)
     annuaire[login] = nouveau
     sauvegarder()
     print("===> Utilisateur créé !")
@@ -196,7 +196,7 @@ def premier_admin():
             break
     
     salt = generer_salt()
-    admin = User(nom, prenom, login, "IT", hasher_pwd(pwd, salt), salt, "Administrateur", False)
+    admin = User(login ,nom, prenom, "IT", hasher_pwd(pwd, salt), salt, "Administrateur", False)
     annuaire[login] = admin
     print("Compte administrateur créé. Login : ", login)
 
