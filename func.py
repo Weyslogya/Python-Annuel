@@ -53,7 +53,8 @@ def ajouter_user():
     pwd = generer_pwd(10)
     salt = generer_salt()
     poste = saisir_non_vide("Poste : ").capitalize()
-    nouveau = User(nom, prenom, login, service, hasher_pwd(pwd, salt), salt, poste)
+    premiere_connexion = True
+    nouveau = User(nom, prenom, login, service, hasher_pwd(pwd, salt), salt, poste, premiere_connexion)
     annuaire[login] = nouveau
     sauvegarder()
     print("===> Utilisateur créé !")
@@ -135,6 +136,10 @@ def connexion():
     if verif_pwd(user, pwd):
         user.essais = 0 
         print("==> Connexion réussie, bienvenue", user.get_prenom(), user.get_nom(), "!")
+
+        if user.premiere_connexion:
+            print("Vous devez changez votre mot de passe.")
+            changer_pwd(user)
         return user
     
     user.essais += 1
@@ -144,20 +149,19 @@ def connexion():
         print("Trop d'échecs : le compte", user.get_login(), "est VERROUILLE.")
     return None
 
-def changer_pwd():
+def changer_pwd(user):
     """ Changement de mot de passe par l'utilisateur (il doit connaître l'ancien) """
-    user = demander_login()
-    if user is not None:
-        ancien = input("Ancien mot de passe : ")
-        if verif_pwd(user, ancien):
-            nouveau = input("Nouveau mot de passe (8 car. min, 1 majuscule, 1 minuscule, 1 chiffre) : ")
-            if pwd_valide(nouveau):
-                user.set_pwd(nouveau)
-                print("Mot de passe modifié.")
-            else:
-                print("Mot de passe trop faible, il n'a pas été modifié.")
+    ancien = input("Ancien mot de passe : ")
+    if verif_pwd(user, ancien):
+        nouveau = input("Nouveau mot de passe (8 car. min, 1 majuscule, 1 minuscule, 1 chiffre) : ")
+        if pwd_valide(nouveau):
+            user.set_pwd(nouveau)
+            user.premiere_connexion = False
+            print("Mot de passe modifié.")
         else:
-            print("Ancien mot de passe incorrect.")
+            print("Mot de passe trop faible, il n'a pas été modifié.")
+    else:
+        print("Ancien mot de passe incorrect.")
             
 def reinitialiser_pwd():
     """ Action de l'administrateur : nouveau mot de passe aléatoire """
@@ -192,7 +196,7 @@ def premier_admin():
             break
     
     salt = generer_salt()
-    admin = User(nom, prenom, login, "IT", hasher_pwd(pwd, salt), salt, "Administrateur")
+    admin = User(nom, prenom, login, "IT", hasher_pwd(pwd, salt), salt, "Administrateur", False)
     annuaire[login] = admin
     print("Compte administrateur créé. Login : ", login)
 
