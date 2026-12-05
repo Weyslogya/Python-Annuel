@@ -149,8 +149,9 @@ def connexion():
         print("Trop d'échecs : le compte", user.get_login(), "est VERROUILLE.")
     return None
 
-def changer_pwd(user):
+def changer_pwd():
     """ Changement de mot de passe par l'utilisateur (il doit connaître l'ancien) """
+    user = demander_login()
     ancien = input("Ancien mot de passe : ")
     if verif_pwd(user, ancien):
         nouveau = input("Nouveau mot de passe (8 car. min, 1 majuscule, 1 minuscule, 1 chiffre) : ")
@@ -171,7 +172,7 @@ def reinitialiser_pwd():
         user.set_pwd(pwd)
         print("Nouveau mot de passe temporaire :", pwd)
         
-def deverouiller_user():
+def deverrouiller_user():
     user = demander_login()
     if user is not None:
         if user.verrouille:
@@ -200,6 +201,25 @@ def premier_admin():
     annuaire[login] = admin
     print("Compte administrateur créé. Login : ", login)
 
+def menu_connexion():
+    while True:
+        print("1 - Se connecter    ")
+        print("2 - Quitter    ")
+	
+        try:
+            choix = int(input("Votre choix : "))
+        except ValueError:
+            print("Erreur : saisir un nombre!")
+            continue
+	
+        if choix == 1:
+            user = connexion()
+            return user
+        elif choix == 2:
+            return "quitter"
+        else:
+            print("Choix non valide!")	 
+
 def menu_admin(utilisateur):
     while True:
         print("\n---------- MENU ----------")
@@ -212,7 +232,7 @@ def menu_admin(utilisateur):
         print("7 - Changer de mot de passe")
         print("8 - Réinitialiser un mot de passe")
         print("9 - Déverouiller un compte (admin)")
-        print("0 - Quitter")
+        print("0 - Déconnecter")
         
         try:
             choix = int(input("Votre choix : "))
@@ -252,7 +272,7 @@ def menu(utilisateur):
         print("2 - Lister tous les utilisateurs")
         print("3 - Lister par service")
         print("4 - Changer de mot de passe")
-        print("0 - Déconnexion")
+        print("0 - Déconnecter")
 
         try:
             choix = int(input("Votre choix : "))
