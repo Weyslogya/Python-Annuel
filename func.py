@@ -149,9 +149,8 @@ def connexion():
         print("Trop d'échecs : le compte", user.get_login(), "est VERROUILLE.")
     return None
 
-def changer_pwd():
+def changer_pwd(user):
     """ Changement de mot de passe par l'utilisateur (il doit connaître l'ancien) """
-    user = demander_login()
     ancien = input("Ancien mot de passe : ")
     if verif_pwd(user, ancien):
         nouveau = input("Nouveau mot de passe (8 car. min, 1 majuscule, 1 minuscule, 1 chiffre) : ")
@@ -253,7 +252,7 @@ def menu_admin(utilisateur):
         elif choix == 6:
             lister_par_service()
         elif choix == 7:
-            changer_pwd()
+            changer_pwd(utilisateur)
         elif choix == 8:
             reinitialiser_pwd()
         elif choix == 9:
@@ -287,7 +286,7 @@ def menu(utilisateur):
         elif choix == 3:
             lister_par_service()
         elif choix == 4:
-            changer_pwd()
+            changer_pwd(utilisateur)
         elif choix == 0:    
             print("Déconnexion....")
             break
