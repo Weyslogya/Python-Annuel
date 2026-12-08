@@ -84,14 +84,31 @@ def modifier_user():
 def supprimer_user():
     user = demander_login()
     if user is not None:
-        confirm = input("Supprimer " + user.get_login() + " ? (o/n) : ")
-        if confirm.lower() == "o":
+        confirmer = input("Supprimer " + user.get_login() + " ? (o/n) : ")
+        if confirmer.lower() == "o":
             del annuaire[user.get_login()]
             print("Utilisateur supprimé.")
         else:
             print("Suppression annulée")
+    else:
+        print("Utilisateur introuvable.")
     sauvegarder()
-            
+
+def supprimer_admin():
+    user = demander_login()
+
+    if user is not None:
+        if user.poste == "Administrateur":
+            confirmer = input("Supprimer " + user.get_login() + " ? (o/n) : ")
+            if confirmer.lower() == "o":
+                del annuaire[user.get_login()]
+                print("Utiliateur supprimé.")
+            else:
+                print("Suppression annulée.")
+        else:
+            print("L'utilisateur n'est pas un administrateur")
+    sauvegarder()
+        
 def rechercher_user():
     mot = input("Nom (ou début du nom) à rechercher : ").strip().upper()
     trouve = False
@@ -181,7 +198,7 @@ def deverrouiller_user():
         else:
             print("Ce compte n'est pas verrouillé.")
 
-def premier_admin():
+def super_admin():
     nom = saisir_non_vide("Nom : ").upper()
     prenom = saisir_non_vide("Prenom : ").capitalize()
     login = generer_login(nom, prenom)
@@ -196,9 +213,20 @@ def premier_admin():
             break
     
     salt = generer_salt()
-    admin = User(login ,nom, prenom, "IT", hasher_pwd(pwd, salt), salt, "Administrateur", False)
+    admin = User(login ,nom, prenom, "IT", hasher_pwd(pwd, salt), salt, "Super Administrateur", False)
     annuaire[login] = admin
     print("Compte administrateur créé. Login : ", login)
+
+def ajouter_admin():
+    nom = saisir_non_vide("Nom : ").upper()
+    prenom = saisir_non_vide("Prenom : ").upper()
+    login = generer_login(nom, prenom)
+    pwd = generer_pwd(12)
+    salt = generer_salt()
+    admin = User(login, nom, prenom, "IT", hasher_pwd(pwd, salt), salt, "Administrateur", True)
+    annuaire[login] = admin
+    print("Compte administratuer créé. Login : ", login)
+    print(" Mot de passe temporaire :", pwd, "(à communiquer à l'utilisateur, non stockée en clair)") 
 
 def menu_connexion():
     while True:
@@ -218,6 +246,56 @@ def menu_connexion():
             return "quitter"
         else:
             print("Choix non valide!")	 
+
+def menu_super_admin(utilisateur):
+    while True:
+        print("\n---------- MENU ----------")
+        print("1 - Ajouter un administrateur")
+        print("2 - Supprimer un administratreur")
+        print("3 - Ajouter un utilisateur")
+        print("4 - Modifier un utilisateur")
+        print("5 - Supprimer un utilisateur")
+        print("6 - Rechercher un utilisateur")
+        print("7 - Lister tous les utilisateurs")
+        print("8 - Lister par service")
+        print("9 - Changer de mot de passe")
+        print("10 - Réinitialiser un mot de passe")
+        print("11 - Déverouiller un compte (admin)")
+        print("0 - Déconnecter")
+        
+        try:
+            choix = int(input("Votre choix : "))
+        except ValueError:
+            print("Erreur : saisir un nombre!")
+            continue
+        if choix == 1:
+            ajouter_admin()
+        elif choix == 2:
+            supprimer_admin()
+        elif choix == 3:
+            ajouter_user()
+        elif choix == 4:
+            modifier_user()
+        elif choix == 5:
+            supprimer_user()
+        elif choix == 6:
+            rechercher_user()
+        elif choix == 7:
+            lister_users()
+        elif choix == 8:
+            lister_par_service()
+        elif choix == 9:
+            changer_pwd(utilisateur)
+        elif choix == 10:
+            reinitialiser_pwd()
+        elif choix == 11:
+            deverrouiller_user()
+        elif choix == 0:    
+            print("Déconnexion....")
+            break
+        else:
+            print("Choix non valide!")
+        sauvegarder()
 
 def menu_admin(utilisateur):
     while True:
