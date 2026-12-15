@@ -16,7 +16,7 @@ while choix_menu != "quitter":
         utilisateur = connexion()
         sauvegarder()
 
-    if utilisateur.poste == "Administrateur":
+    if utilisateur.role == "Administrateur":
         choix_menu = menu_admin(utilisateur)
     else:
         choix_menu = menu(utilisateur)

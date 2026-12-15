@@ -1,7 +1,10 @@
 from stockage import sauvegarder
-from  config import annuaire, SERVICES
+from  config import annuaire, SERVICES, SITES
 from user import User
 from mdp import  generer_pwd, generer_salt, hasher_pwd, verif_pwd, pwd_valide
+
+ROLES_CREABLES_ADMIN = ["salarie"]
+ROLES_CREABLE_SUPER = ["admin", "salaries"]
 
 def  generer_login(nom, prenom):
     """ Login = 1re lettre du prenom + nom en minuscules. Si déjà pris, on ajoute une lettre """
@@ -22,44 +25,81 @@ def saisir_non_vide(message):
         else:
             return valeur
             
-def choisir_service():
-        """ Affiche les services et retourne celui choisi """
-        while True:
-            for i in range(len(SERVICES)):
-                print(" ", i + 1, "-", SERVICES[i])
-            try:
-                choix = int(input("Numéro du service : "))
-                if choix < 1 or choix > len(SERVICES):
-                    raise ValueError
-                return SERVICES[choix - 1]
-            except ValueError:
-                print("Choix non validée !")
+def choisir_dans_liste():
+    print(titre)
+    while True:
+        for i in range (len(liste)):
+            print(" ", i + 1, "-", liste[i])
+        try:
+            choix = int(input("Votre choix : "))
+            if choix < 1 or choix > len(liste):
+                raise ValueError
+            return liste[choix - 1]
+        except ValueError:
+            print("Choix non validee !")
+
+### ------------ Droits ------------
+
+def peut_voir(admin, cible):
+    return admin.est_superadmin() or cible.get_site() == admin.get_site()
+
+def peut_gerer(admin, cible):
+    if admin.est_superadmin():
+        return True
+    return cible.get_site() == admin.get_site() and not cible.est_admin()
+
+def admin_du_site(site):
+    for u in annuaire.values():
+        if u.get_site() == site and u.est_admin():
+            return u
+        return None 
             
-def demander_login():
+def demander_login(admin):
     """ Demande un login et retourne l'objet User correspondant (ou None) """
     login = input("Login de l'utilisateur : ").strip().lower()
-    if login in annuaire:
+    if login in annuaire and peut_voir(admin, annuaire[login]):
         return annuaire[login]
-    else:
-        print("Utilisateur introuvable!")
+    
+    print("Utilisateur introuvable!")
+    return None
+
+def demander_login_gerable(admin):
+    user = demander_login(admin)
+    if user is not None and not peut_gerer(amin, user):
+        print("Vous n'avez pas les droits sur ce compte.")
         return None
-        
+    return user
+
+### ------------ Gestion des utilisateurs ------------
+
+def choisir_role(admin, site):
+    if not admin.est_superadmin():
+        return chosir_dans_ liste("Choisir le rôle :", ROLES_CREABLE_ADMIN)
+    while True:
+        role = chioisir_dabs_liste("Choisir le rôle :", ROLES_CREABLE_SUPER)
+        if role == "admin" and admin_du_site(site) is not None:
+            print("Le site ", site " a déjà un administrateur :", admin_du_site(site).get_login())
+        else:
+            return role
+
 def ajouter_user():
     nom = saisir_non_vide("Nom : ").upper()
     prenom = saisir_non_vide("Prenom : ").capitalize()
-    print("Choisir le service :")
-    service = choisir_service()
+    service = choisir_dans_liste("Choisir le service :", SERVICES)
+    if admin.est_superadmin():
+        site = choisir_dans_liste("Choisir le site :", SITES)
+    else:
+        site = adin.get_site()
+    role = choisir_role(admin, site)
+
     login = generer_login(nom, prenom)
     pwd = generer_pwd(10)
     salt = generer_salt()
-    poste = saisir_non_vide("Poste : ").capitalize()
-    premiere_connexion = True
-    nouveau = User(login, nom, prenom, service, hasher_pwd(pwd, salt), salt, poste, premiere_connexion)
-    annuaire[login] = nouveau
+    annuaire[login] = User(login, nom, prenom, service, site, role, hasher_pwd(pwd_salt), salt, True)
     sauvegarder()
     print("===> Utilisateur créé !")
-    print("   Login :", login)
-    print("   Mot de passe temporaire :", pwd, "(à communiquer à l'utilisateur, non stockée en clair)")
+    print("    Login : ", login)
+    print("    Mot de passe temporaire ===>", pwd, "<=== (à communiquer, il n'est pas stocké en clair)")
     
 def modifier_user():
     user = demander_login()
@@ -132,7 +172,7 @@ def connexion():
         print("Compte verrouillé! Contactez l'Administrateur.")
         return None
 
-    pwd = input("Mot de passe : ")
+    pwd = getpass("Mot de passe : ")
     if verif_pwd(user, pwd):
         user.essais = 0 
         print("==> Connexion réussie, bienvenue", user.get_prenom(), user.get_nom(), "!")
@@ -143,7 +183,7 @@ def connexion():
         return user
     
     user.essais += 1
-    print("Mot de passe incorrect. Essai", user.essais, "/3")
+    getpass("Mot de passe incorrect. Essai", user.essais, "/3")
     if user.essais >= 3:
         user.verrouille = True
         print("Trop d'échecs : le compte", user.get_login(), "est VERROUILLE.")
@@ -151,9 +191,9 @@ def connexion():
 
 def changer_pwd(user):
     """ Changement de mot de passe par l'utilisateur (il doit connaître l'ancien) """
-    ancien = input("Ancien mot de passe : ")
+    ancien = getpass("Ancien mot de passe : ")
     if verif_pwd(user, ancien):
-        nouveau = input("Nouveau mot de passe (8 car. min, 1 majuscule, 1 minuscule, 1 chiffre) : ")
+        nouveau = getpass("Nouveau mot de passe (8 car. min, 1 majuscule, 1 minuscule, 1 chiffre) : ")
         if pwd_valide(nouveau):
             user.set_pwd(nouveau)
             user.premiere_connexion = False

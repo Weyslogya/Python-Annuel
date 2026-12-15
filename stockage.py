@@ -16,7 +16,7 @@ def ouvrir():
       service               TEXT NOT NULL,
       pwd_hash              TEXT NOT NULL,
       salt                  TEXT NOT NULL,
-      poste                 TEXT NOT NULL,
+      role                 TEXT NOT NULL,
       essais                INTEGER NOT NULL DEFAULT 0,
       verrouille            INTEGER NOT NULL DEFAULT 0,
       premiere_connexion    INTEGER NOT NULL DEFAULT 1 
@@ -28,12 +28,12 @@ def charger():
     con = ouvrir()
     try:
       lignes = con.execute(
-        "SELECT login, nom, prenom, service, pwd_hash, salt, poste, essais, verrouille, premiere_connexion FROM users"
+        "SELECT login, nom, prenom, service, pwd_hash, salt, role, essais, verrouille, premiere_connexion FROM users"
       ).fetchall()
     finally:
       con.close()
-    for login, nom, prenom, service, pwd_hash, salt, poste, essais, verrouille, premiere_connexion in lignes:
-      u = User( login, nom, prenom, service, pwd_hash, salt, poste, premiere_connexion)
+    for login, nom, prenom, service, pwd_hash, salt, role, essais, verrouille, premiere_connexion in lignes:
+      u = User( login, nom, prenom, service, pwd_hash, salt, role, premiere_connexion)
       u.essais = essais
       u.verrouille = bool(verrouille)
       u.premiere_connexion = bool(premiere_connexion)
@@ -42,7 +42,7 @@ def charger():
   
 def sauvegarder():
   """ Réécrit l'annuaire dans la base (en une seule transaction) """
-  donnees = [(u.login, u.nom, u.prenom, u.service, u.pwd_hash, u.salt,  u.poste, u.essais, int(u.verrouille), u.premiere_connexion) for u in annuaire.values()]
+  donnees = [(u.login, u.nom, u.prenom, u.service, u.pwd_hash, u.salt,  u.role, u.essais, int(u.verrouille), u.premiere_connexion) for u in annuaire.values()]
   con = ouvrir()
   try:
     with con:
