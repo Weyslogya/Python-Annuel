@@ -1,52 +1,72 @@
 from pathlib import Path
 import sqlite3
-from config import annuaire
+from config import annuaire, SUPER_ADMIN, SITE_SIEGE
 from user import User
 
 FICHIER = Path(__file__).resolve().parent / "annuaire.db"
 
-def ouvrir():
-  """ Ouvre la base et crée la table si elle n''existe pas """
-  con =  sqlite3.connect(FICHIER)
+COLONNES = "login, nom, prenom, service, site, role, pwd_hash, salt, premiere_connexion, essais, verrouille"
+
+def creer_table(con):
   con.execute(""" 
     CREATE TABLE IF NOT EXISTS users (
       login                 TEXT PRIMARY KEY,
       nom                   TEXT NOT NULL,
       prenom                TEXT NOT NULL,
       service               TEXT NOT NULL,
+      site                  TEXT NOT NULL,
+      role                  TEXT NOT NULL,
       pwd_hash              TEXT NOT NULL,
       salt                  TEXT NOT NULL,
-      role                 TEXT NOT NULL,
+      premiere_connexion    INTEGER NOT NULL DEFAULT 1,
       essais                INTEGER NOT NULL DEFAULT 0,
-      verrouille            INTEGER NOT NULL DEFAULT 0,
-      premiere_connexion    INTEGER NOT NULL DEFAULT 1 
+      verrouille            INTEGER NOT NULL DEFAULT 0
     )""")
+
+def migrer_ancienne_base(con):
+  colonnes = [ligne[1] for ligne in con.execute("PRAGMA table_info(users)")]
+  if "poste" in colonnes:
+    print("Mise à jour de l'ancienne base...")
+    con.execute("ALTER TABLE users RENAME TO  users_ancien")
+    creer_table(con)
+    con.execute("INSERT INTO users (" + COLONNES + ")"
+                                    "SELELCT login, nom, prenom, service, ?, 'salarie', pwd_hash, salt, premiere_connexion, essais, verrouille "
+                                    "FROM users_ancien", (SITE_SIEGE,))
+    con.execute("DROP TABLE users_ancien")
+    con.commit()
+
+def ouvrir():
+  con = sqlite3.connect(FICHIER)
+  creer_table(con)
+  migrer_ancienne_base(con)
   return con
 
+def installer_superadmin():
+  for u in annunaire.values():
+    if u.est_superadmin():
+      return
+  s = SUPER_ADMIN
+  admin = User(s["login"], s["nom"], s["prenom"], s["service"], s["site"], s["role"], s["pwd_hash"], s["salt"], True)
+  annuaire[admin.get_login()] = admin
+
 def charger():
-    """ Remplit l'annuaire depuis la base """
-    con = ouvrir()
-    try:
-      lignes = con.execute(
-        "SELECT login, nom, prenom, service, pwd_hash, salt, role, essais, verrouille, premiere_connexion FROM users"
-      ).fetchall()
-    finally:
-      con.close()
-    for login, nom, prenom, service, pwd_hash, salt, role, essais, verrouille, premiere_connexion in lignes:
-      u = User( login, nom, prenom, service, pwd_hash, salt, role, premiere_connexion)
-      u.essais = essais
-      u.verrouille = bool(verrouille)
-      u.premiere_connexion = bool(premiere_connexion)
-      annuaire[login] = u
-    print(len(annuaire), "utilisateur(s) chargé(s).")
-  
+  con = ouvrir()
+  try:
+    lignes = con.execute("SELECT " + COLONNES + " FROM users").fetchall()
+  finally:
+    con.close()
+  for login, nom, prenomm, service, site, role, pwd_hash, salt, premiere_connexion, essais, verrouille in lignes:
+    annuaire[login] = User(login, nom, prenom, service, site, role, pwd_hash, salt, bool(premiere_connexion), essais, bool(verrouille))
+    installer_superadmin()
+    sauvegarder()
+    print(len(annuaire), "utilisateur(s) chargé(s)")
+
 def sauvegarder():
-  """ Réécrit l'annuaire dans la base (en une seule transaction) """
-  donnees = [(u.login, u.nom, u.prenom, u.service, u.pwd_hash, u.salt,  u.role, u.essais, int(u.verrouille), u.premiere_connexion) for u in annuaire.values()]
+  donnees = [u.vers_tuple() for u in annuaire.values()]
   con = ouvrir()
   try:
     with con:
       con.execute("DELETE FROM users")
-      con.executemany("INSERT INTO users VALUES (?,?,?,?,?,?,?,?,?,?)", donnees)
+      con.executemany("INSERT INTO users (" + COLONNES + ") VALUES (?,?,?,?,?,?,?,?,?,?,?)", donnees)
   finally:
     con.close()

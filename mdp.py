@@ -1,6 +1,7 @@
 import string
 import hashlib
 import random
+from getpass import getpass
 
 def generer_pwd(taille):
     """ 
@@ -19,7 +20,7 @@ def generer_pwd(taille):
     liste_car = string.ascii_letters + string.digits + string.punctuation
     pwd = ""
     for i in range(taille):
-        pwd += liste_car[random.randint(0, len(liste_car) -1)] 
+        pwd += random.choice(liste_car)
     return pwd
 
 def generer_salt():
@@ -57,24 +58,8 @@ def hasher_pwd(pwd, salt):
         pwd_bytes = (pwd + salt).encode()
         return hashlib.sha256(pwd_bytes).hexdigest()
         
-def verif_pwd(user, pwd):
-    """
-    Vérifie un mot de passe : on hashe ce qui est saisi et on compare aux empreintes 
-    
-    Paramètres :
-    ------------
-    user : str
-        Utilisateur de l'annuaire
-    pwd : str
-        Mot de passe utilisateur 
-        
-    Retourne :
-    ---------- 
-    bool
-        Vrai si la fonction renvoie la même valeur que le hash du mot de passe utilisateur
-        Faux si la fonction renvoie un valeur différente au hash du mot de passe utilisateur
-    """
-    return hasher_pwd(pwd, user.salt) == user.pwd_hash
+def saisir_pwd(message):
+    return getpass(message)
     
 def pwd_valide(pwd):
     """ 
