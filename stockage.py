@@ -42,7 +42,7 @@ def ouvrir():
   return con
 
 def installer_superadmin():
-  for u in annunaire.values():
+  for u in annuaire.values():
     if u.est_superadmin():
       return
   s = SUPER_ADMIN
@@ -55,11 +55,11 @@ def charger():
     lignes = con.execute("SELECT " + COLONNES + " FROM users").fetchall()
   finally:
     con.close()
-  for login, nom, prenomm, service, site, role, pwd_hash, salt, premiere_connexion, essais, verrouille in lignes:
+  for login, nom, prenom, service, site, role, pwd_hash, salt, premiere_connexion, essais, verrouille in lignes:
     annuaire[login] = User(login, nom, prenom, service, site, role, pwd_hash, salt, bool(premiere_connexion), essais, bool(verrouille))
-    installer_superadmin()
-    sauvegarder()
-    print(len(annuaire), "utilisateur(s) chargé(s)")
+  installer_superadmin()
+  sauvegarder()
+  print(len(annuaire), "utilisateur(s) chargé(s)")
 
 def sauvegarder():
   donnees = [u.vers_tuple() for u in annuaire.values()]

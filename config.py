@@ -13,7 +13,7 @@ SUPER_ADMIN = {
     "site": SITE_SIEGE,
     "role": "superadmin",
     "salt": "Pa75Sx9q",
-    "pwd_hash": "88fa7312dca70808c41beb75e4d01e6f4e4715a6ddb7d7365aabfd7fa5bf433",
+    "pwd_hash": "9f3592dba82021b4775877996a5f0212154eb6ddf5beb85c682df8a60a24ebd7",
 }
 
 annuaire = {}

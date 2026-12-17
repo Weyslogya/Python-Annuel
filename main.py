@@ -3,6 +3,9 @@ from func import connexion,menu_admin
 
 charger()
 
+from config import annuaire
+print("Logins chargés :", list(annuaire.keys()))
+
 print("=== Espace d'administration (accès réservé aux admnistrateurs) ===")
 print("Tapez 'quitter' comme login pour fermer le programmme.")
 
