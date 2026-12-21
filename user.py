@@ -1,93 +1,102 @@
-import string
-import hashlib
-import random
-import secrets
+from salarie import Salarie
+from config import SERVICES, SITES, ROLES
+from mdp import generer_salt, hasher_pwd
 
-class Salarie():
-""" Classe des salarié"""
-
-	def __init__(self, nom, prenom):
-		"""  Crée le salarié avec un nom et prénom """
-		self.nom = nom
-		self.prenom = prenom
-
-
-	def get_nom(self):
-		""" Retourne le nom """
-		return self.nom
-
-
-	def get_prenom(self):
-		""" Retourne le prénom """
-		return self.prenom
-
-
-	def set_nom(self, nv_nom):
-		"""
-		Modifie le nom
-
-		Paramètre :
-		-----------
-		nv_nom : str
-		Nouveau nom
-		  """
-		if nv_nom.strip() == "":
-			raise ValueError("Le nom de l'employé ne peut pas être vide !")
-		self.nom = nv_nom
-
-	def set_prenom(self, nv_prenom):
-		"""
-		Modifie le prénom
-
-		Paramètre :
-		-----------
-		nv_prenom : str
-		Nouveau prénom
-		"""
-		if nv_prenom.strip() == "":
-			raise ValueError("Le prénom ne peut pas être vide !")
-		self.prenom = nv_prenom
+ESSAIS_MAX = 3
 
 class User(Salarie):
-	def __init__(self, nom, prenom, login, passwd):
-		super.__init__(self, nom, prenom)
-		self.login = login
-		self.passwd = passwd
+    """ Classe des utilisateurs """
+    
+    def __init__(self, login, nom, prenom, service, site, role, pwd_hash, salt, premiere_connexion = True, essais = 0, verrouille = False):
+        Salarie.__init__(self, nom, prenom)
+        self.login = login
+        self.service = service
+        self.site = site
+        self.role = role
+        self.pwd_hash = pwd_hash
+        self.salt = salt
+        self.premiere_connexion = premiere_connexion
+        self.essais = essais
+        self.verrouille = verrouille
+        
+        
+    ### Getters
+    def get_login(self):
+        return self.login
+    
+    def get_service(self):
+        return self.service
+        
+    def get_role(self):
+        return self.role
+    
+    def get_site(self):
+        return self.site
 
-	def get_login(self):
-		return self.login
+    def get_essais(self):
+        return self.essais
 
-	def get_passwd(self):
-		return self.passwd
+    def get_verrouille(self):
+        return self.verrouille
 
-	def set_login(self, nv_login):
-		if nv_login.strip() == "":
-			raise ValueError("Le login ne peut pas être vide !")
-		self.login = nv_login
+    def get_premiere_connexion(self):
+        return self.premiere_connexion
+        
+    ### Setters
+    def set_service(self, nv_service):
+        if nv_service not in SERVICES:
+            print("Le service n'existe pas.")
+        else:
+            self.service = nv_service
+            print("Le service a été modifié.")
 
-	def set_passwd(self, nv_passwd):
-		if nv_passwd.strip() == "":
-			raise ValueError("Le mot de passe ne peut pas être vide ! ")
-		self.passwd = nv_passwd
+    def set_site(self, nv_site):
+        if nv_site not in SITES:
+            raise ValueError("Le site n'existe pas !")
+        self.site = nv_site
 
-	def gen_passwd(self, size):
-		passwd = ""
-		caracteres = string.ascii_letters + string.digits + string.punctuation
+    def set_role(self, nv_role):
+        if nv_role not in ROLES:
+            raise ValueError("Le rôle n'existe pas !")
+        self.role = nv_role
 
-		for i in range(size):
-			passwd += caracteres[random.randint(0, len(caracteres) -1)]
+    ### Methode role
+    def est_superadmin(self):
+        return self.role == "superadmin"
+    
+    def est_admin(self):
+        return self.role in ("admin", "superadmin")
 
-		print("==> Le mot de passe généré est :", passwd)
-		return passwd
+    ### Méthode mot de passe
+    def verifier_pwd(self, pwd):
+        return hasher_pwd(pwd, self.salt) == self.pwd_hash
 
-	def hash_passwd(self, passwd):
-		salt = secrets.token_hex(16)
-		passwd_bytes = (passwd + salt).encode()
-		passwd_hashed = hashlib.sha256(passwd_bytes).hexdigest()
+    def set_pwd(self, nv_pwd, temporaire = False):
+        ### Génération d'un nouveau mot de passe
+        self.salt = generer_salt()
+        self.pwd_hash = hasher_pwd(nv_pwd, self.salt)
+        self.premiere_connexion = temporaire
 
-		print("==> Mot de passe hashé en sha256 : ", passwd_hashed)
+    ### Verrouillage
+    def connexion_reussie(self):
+        self.essais = 0
 
-		return f"{salt}: {passwd_hashed}"
+    def connexion_echouee(self):
+        self.essais += 1
+        if self.essais >= ESSAIS_MAX:
+            self.verrouille = True
+            return True
+        return False
 
+    def deverouiller(self):
+        self.verrouille = False
+        self.essais = 0
 
+    ### Méthodes sauvegarde & affichage
+    def vers_tuple(self):
+        return (self.login, self.nom, self.prenom, self.service, self.site, self.role, self.pwd_hash, self.salt, int(self.premiere_connexion), self.essais, int(self.verrouille))
 
+    def afficher_user(self):
+        etat = "VERROUILLE" if self.verrouille else "actif"
+        print("Login:", self.login ,"| Nom :", self.nom, "| Prenom :", self.prenom, "| Site :", self.site, "| Service :", self.service, "| Role :", self.role, "| Statut :", etat)
+        
