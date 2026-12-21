@@ -29,7 +29,7 @@ def migrer_ancienne_base(con):
     print("Mise à jour de l'ancienne base...")
     con.execute("ALTER TABLE users RENAME TO  users_ancien")
     creer_table(con)
-    con.execute("INSERT INTO users (" + COLONNES + ")"
+    con.execute("INSERT INTO users (" + COLONNES + ") "
                                     "SELELCT login, nom, prenom, service, ?, 'salarie', pwd_hash, salt, premiere_connexion, essais, verrouille "
                                     "FROM users_ancien", (SITE_SIEGE,))
     con.execute("DROP TABLE users_ancien")

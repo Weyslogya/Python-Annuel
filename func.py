@@ -4,7 +4,7 @@ from user import User
 from mdp import  generer_pwd, generer_salt, hasher_pwd, pwd_valide, saisir_pwd
 
 ROLES_CREABLES_ADMIN = ["salarie"]
-ROLES_CREABLES_SUPER = ["admin", "salaries"]
+ROLES_CREABLES_SUPER = ["admin", "salarie"]
 
 
 ### ------------ Outils de saisie ------------
@@ -28,7 +28,7 @@ def saisir_non_vide(message):
         else:
             return valeur
             
-def choisir_dans_liste():
+def choisir_dans_liste(titre, liste):
     print(titre)
     while True:
         for i in range (len(liste)):
@@ -55,7 +55,7 @@ def admin_du_site(site):
     for u in annuaire.values():
         if u.get_site() == site and u.est_admin():
             return u
-        return None 
+    return None 
             
 def demander_login(admin):
     """ Demande un login et retourne l'objet User correspondant (ou None) """
@@ -68,7 +68,7 @@ def demander_login(admin):
 
 def demander_login_gerable(admin):
     user = demander_login(admin)
-    if user is not None and not peut_gerer(amin, user):
+    if user is not None and not peut_gerer(admin, user):
         print("Vous n'avez pas les droits sur ce compte.")
         return None
     return user
@@ -79,32 +79,32 @@ def choisir_role(admin, site):
     if not admin.est_superadmin():
         return chosir_dans_liste("Choisir le rôle :", ROLES_CREABLES_ADMIN)
     while True:
-        role = chioisir_dabs_liste("Choisir le rôle :", ROLES_CREABLES_SUPER)
+        role = choisir_dans_liste("Choisir le rôle :", ROLES_CREABLES_SUPER)
         if role == "admin" and admin_du_site(site) is not None:
             print("Le site ", site ," a déjà un administrateur :", admin_du_site(site).get_login())
         else:
             return role
 
-def ajouter_user():
+def ajouter_user(admin):
     nom = saisir_non_vide("Nom : ").upper()
     prenom = saisir_non_vide("Prenom : ").capitalize()
     service = choisir_dans_liste("Choisir le service :", SERVICES)
     if admin.est_superadmin():
         site = choisir_dans_liste("Choisir le site :", SITES)
     else:
-        site = adin.get_site()
+        site = admin.get_site()
     role = choisir_role(admin, site)
 
     login = generer_login(nom, prenom)
     pwd = generer_pwd(10)
     salt = generer_salt()
-    annuaire[login] = User(login, nom, prenom, service, site, role, hasher_pwd(pwd_salt), salt, True)
+    annuaire[login] = User(login, nom, prenom, service, site, role, hasher_pwd(pwd, salt), salt, True)
     sauvegarder()
     print("===> Utilisateur créé !")
     print("    Login : ", login)
     print("    Mot de passe temporaire ===>", pwd, "<=== (à communiquer, il n'est pas stocké en clair)")
     
-def modifier_user():
+def modifier_user(admin):
     user = demander_login_gerable(admin)
     if user is not None:
         print("1 - Modifier le nom")
@@ -128,8 +128,8 @@ def modifier_user():
                 else:
                     user.set_site(site)
             elif choix == "5" and admin.est_superadmin() and not user.est_superadmin():
-                role = choisir_dans_liste("Choisir le rôle :", ROLES_CREABLES_ADMIN)
-                if role == "admin" and admin.est_superadmin(site) is not None:
+                role = choisir_dans_liste("Choisir le rôle :", ROLES_CREABLES_SUPER)
+                if role == "admin" and admin_du_site(user.get_site()) is not None:
                     print("Ce site a déjà un administrateur.")
                 else:
                     user.set_role(role)
@@ -141,14 +141,14 @@ def modifier_user():
             print(e)
         sauvegarder()
             
-def supprimer_user():
+def supprimer_user(admin):
     user = demander_login_gerable(admin)
     if user is None:
         return
     if user.est_superadmin() or user is admin:
         print("Ce compte ne peut pas être supprimmé.")
         return
-    confirm = input("Supprimer" + user.get_login() + " ? (o/n) : ")
+    confirm = input("Supprimer " + user.get_login() + " ? (o/n) : ")
     if confirm.lower() == "o":
         del annuaire[user.get_login()]
         print("Utilisateur supprimé.")
@@ -156,7 +156,7 @@ def supprimer_user():
         print("Suppression annulée.")
     sauvegarder()
         
-def rechercher_user():
+def rechercher_user(admin):
     mot = input("Nom (ou début du nom) à rechercher : ").strip().upper()
     trouve = False
     for login in sorted(annuaire):
@@ -167,7 +167,7 @@ def rechercher_user():
     if not trouve:
         print("Aucun résultat.")
         
-def lister_users():
+def lister_users(admin):
     nombre = 0
     for site in SITES:
         visibles = [annuaire[l] for l in sorted(annuaire) if annuaire[l].get_site() == site and peut_voir(admin, annuaire[l])]
@@ -178,7 +178,7 @@ def lister_users():
             nombre += len(visibles)
     print("\nNombre d'utilisateurs :", nombre)
 
-def lister_par_service():
+def lister_par_service(admin):
     """ Affiche les membres de chaque groupe """
     for service in SERVICES:
         print("\n== Service", service, "==")
@@ -186,7 +186,7 @@ def lister_par_service():
         for login in sorted(annuaire):
             u = annuaire[login]
             if u.get_service() == service and peut_voir(admin, u):
-                etat = "VERROUILLE" if u.est_verrouille() else "actif"
+                etat = "VERROUILLE" if u.get_verrouille() else "actif"
                 print(" -", login, "(", u.get_prenom(), u.get_nom(), "-", u.get_site(), "-", etat, ")")
                 vide = False
         if vide:
@@ -205,7 +205,7 @@ def connexion():
     if user is None:
         print("login ou mot de passe incorrect.")
         return None 
-    if user.est_verrouille():
+    if user.get_verrouille():
         print("Comppte verrouillé ! Contactez un administrateur.")
         return None
 
@@ -222,7 +222,7 @@ def connexion():
         return None
 
     print("===> Connexion réussie,, bienvenue", user.get_prenom(), user.get_nom(), "(" + user.get_site() + ") !")
-    if user.doit_changer_pwd():
+    if user.get_premiere_connexion():
         print("Première connexion : vous devez changer votre mot de passe.")
         if not changer_pwd(user):
             print("Mot de passe non changé, connnexion refusée.")
@@ -231,7 +231,7 @@ def connexion():
 
 def changer_pwd(user):
     """ Changement de mot de passe par l'utilisateur (il doit connaître l'ancien) """
-    ancien = saisr_pwd("Ancien mot de passe : ")
+    ancien = saisir_pwd("Ancien mot de passe : ")
     if not user.verifier_pwd(ancien):
         print("Ancien mot de passe incorrect.")
         return False
@@ -239,7 +239,7 @@ def changer_pwd(user):
     if not pwd_valide(nouveau):
         print("Mot de passe trop faible, il n'a pas été modifié.")
         return False
-    if nouveau != saisir_pwd("Confirmer le nouveau mot de passe"):
+    if nouveau != saisir_pwd("Confirmer le nouveau mot de passe : "):
         print("Le smots de passe ne correspondent pas.")
         return False
     user.set_pwd(nouveau)
@@ -248,15 +248,15 @@ def changer_pwd(user):
             
 def reinitialiser_pwd(admin):
     """ Action de l'administrateur : nouveau mot de passe aléatoire """
-    user = demander_login_gerable()
+    user = demander_login_gerable(admin)
     if user is not None:
         pwd = generer_pwd(10)
         user.set_pwd(pwd, temporaire = True)
         user.deverouiller()
         print("Nouveau mot de passe temporaire :", pwd)
-        sauvergarder()
+        sauvegarder()
         
-def deverrouiller_user():
+def deverrouiller_user(admin):
     login = input("Login utilisateur  : ").strip().lower()
     user = annuaire.get(login)
     if user is None:
@@ -265,7 +265,7 @@ def deverrouiller_user():
     if not peut_gerer(admin, user) and not user.est_superadmin():
         print("Vous n'avez pas les droits sur ce compte.")
         return
-    if user.est_verrouille():
+    if user.get_verrouille():
         user.deverouiller()
         print("Le compte est déverouillé.")
         sauvegarder()
@@ -276,7 +276,7 @@ def deverrouiller_user():
 
 def menu_admin(utilisateur):
     while True:
-        titre = "SUPER ADMIN" if utilisateur.est_superadmin() else "ADMIN" + utilisateur.get_site()
+        titre = "SUPER ADMIN" if utilisateur.est_superadmin() else "ADMIN " + utilisateur.get_site()
         print("\n---------- MENU", titre ,"----------")
         print("1 - Ajouter un utilisateur")
         print("2 - Modifier un utilisateur")
@@ -292,7 +292,7 @@ def menu_admin(utilisateur):
         try:
             choix = int(input("Votre choix : "))
         except ValueError:
-            print("Erreur : saisr un nombre !")
+            print("Erreur : saisir un nombre !")
             continue
         
         if choix == 1:

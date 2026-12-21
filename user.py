@@ -16,8 +16,8 @@ class User(Salarie):
         self.pwd_hash = pwd_hash
         self.salt = salt
         self.premiere_connexion = premiere_connexion
-        self.essais = 0
-        self.verrouille = False
+        self.essais = essais
+        self.verrouille = verrouille
         
         
     ### Getters
@@ -39,7 +39,7 @@ class User(Salarie):
     def get_verrouille(self):
         return self.verrouille
 
-    def get_premiere_connexion(slef):
+    def get_premiere_connexion(self):
         return self.premiere_connexion
         
     ### Setters
@@ -65,7 +65,7 @@ class User(Salarie):
         return self.role == "superadmin"
     
     def est_admin(self):
-        return self.role in ("admin", "superdamin")
+        return self.role in ("admin", "superadmin")
 
     ### Méthode mot de passe
     def verifier_pwd(self, pwd):
